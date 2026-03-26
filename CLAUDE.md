@@ -11,8 +11,11 @@ WhatsApp Automation dashboard for schools, using the **Meta WhatsApp Cloud API**
 - **Stack:** Node.js + Express, JSON file storage, node-cron
 - **Auth:** Single admin password via `express-session`
 - **Hosting:** Render (free tier) + UptimeRobot keep-alive
+- **Live URL:** https://whatsapp-automation-b7s2.onrender.com
+- **GitHub:** https://github.com/dantelarge/whatsapp-automation
 - **Port:** `process.env.PORT || 3000`
 - **Entry:** `server.js`
+- **Default admin password:** admin123 (change in Render env vars)
 
 ---
 
@@ -21,7 +24,7 @@ WhatsApp Automation dashboard for schools, using the **Meta WhatsApp Cloud API**
 | Key                   | Value / Notes                                  |
 |-----------------------|------------------------------------------------|
 | `WA_PHONE_NUMBER_ID`  | 1015106495022655                               |
-| `WA_ACCESS_TOKEN`     | Temporary 24h token — swap for System User     |
+| `WA_ACCESS_TOKEN`     | ⚠️ TEMPORARY (24h) — must replace with permanent System User token |
 | `WEBHOOK_VERIFY_TOKEN`| school-webhook-token-2024                      |
 | `ADMIN_PASSWORD`      | Set before deployment                          |
 | `SESSION_SECRET`      | Set before deployment                          |
@@ -74,13 +77,21 @@ whatsapp-automation/
 
 ---
 
-## Webhook Setup (after deployment)
+## Deployment Status
 
-1. Deploy to Render → get URL e.g. `https://wa-automation.onrender.com`
-2. In Meta Developers → WhatsApp → Configuration → Webhook:
-   - URL: `https://wa-automation.onrender.com/webhook`
-   - Verify Token: `school-webhook-token-2024`
-3. Subscribe to `messages` field
+| Item | Status |
+|------|--------|
+| Render deployment | ✓ Live at https://whatsapp-automation-b7s2.onrender.com |
+| Webhook registered | ✓ URL: `/webhook`, Verify Token: `school-webhook-token-2024` |
+| Webhook subscription | ✓ Subscribed to `messages` field |
+| UptimeRobot keep-alive | ✓ Pinging `/ping` every 5 minutes |
+| Permanent access token | ⚠️ Pending — current token expires in 24h |
+
+### Getting a Permanent Token (still needed)
+1. Go to **business.facebook.com** → Settings → Business Settings → Users → System Users
+2. Add system user (Admin role) → Add Assets → select Dantelarge app → Full control
+3. Generate New Token → select app → check `whatsapp_business_messaging` → expiry: Never
+4. Copy token → update `WA_ACCESS_TOKEN` in Render environment variables → redeploy
 
 ---
 
