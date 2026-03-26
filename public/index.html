@@ -1,0 +1,710 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>WhatsApp Automation</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<!-- ══════════════ LOGIN ══════════════ -->
+<div id="login-screen">
+  <div class="login-card">
+    <h1>📲 WhatsApp Automation</h1>
+    <p>Admin Login</p>
+    <div class="form-row">
+      <label>Password</label>
+      <input type="password" id="login-pw" placeholder="Enter admin password" autocomplete="current-password">
+    </div>
+    <button class="btn btn-primary" style="width:100%;margin-top:0.5rem" onclick="login()">Login</button>
+  </div>
+</div>
+
+<!-- ══════════════ APP ══════════════ -->
+<div id="app">
+  <div class="topbar">
+    <h1>📲 WhatsApp Automation</h1>
+    <button onclick="logout()">Logout</button>
+  </div>
+
+  <div class="tabs">
+    <button class="tab-btn active" onclick="switchTab('dashboard')">Dashboard</button>
+    <button class="tab-btn" onclick="switchTab('contacts')">Contacts</button>
+    <button class="tab-btn" onclick="switchTab('broadcast')">Broadcast</button>
+    <button class="tab-btn" onclick="switchTab('autoreplies')">Auto-Reply</button>
+    <button class="tab-btn" onclick="switchTab('scheduled')">Scheduled</button>
+    <button class="tab-btn" onclick="switchTab('history')">History</button>
+  </div>
+
+  <!-- ── DASHBOARD ── -->
+  <div id="tab-dashboard" class="tab-panel active">
+    <div class="stats" id="stats-row">
+      <div class="stat-card"><div class="num" id="stat-contacts">—</div><div class="lbl">Contacts</div></div>
+      <div class="stat-card"><div class="num" id="stat-sent">—</div><div class="lbl">Messages Sent</div></div>
+      <div class="stat-card"><div class="num" id="stat-failed">—</div><div class="lbl">Failed</div></div>
+      <div class="stat-card"><div class="num" id="stat-autoreplies">—</div><div class="lbl">Auto-Replies</div></div>
+    </div>
+
+    <div class="card">
+      <h2>Quick Broadcast</h2>
+      <div class="form-row">
+        <label>Filter by Class (optional)</label>
+        <select id="qb-class">
+          <option value="">All contacts</option>
+        </select>
+      </div>
+      <div class="form-row">
+        <label>Message</label>
+        <textarea id="qb-message" placeholder="Type your message here…"></textarea>
+      </div>
+      <button class="btn btn-primary" onclick="quickBroadcast()">Send Now</button>
+    </div>
+
+    <div class="card">
+      <h2>Recent Activity</h2>
+      <div class="table-wrap">
+        <table id="recent-table">
+          <thead><tr><th>Time</th><th>To</th><th>Name</th><th>Type</th><th>Status</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── CONTACTS ── -->
+  <div id="tab-contacts" class="tab-panel">
+    <div class="card">
+      <h2>Add Contact</h2>
+      <div class="form-row cols-2">
+        <div><label>Name</label><input id="c-name" placeholder="Full name"></div>
+        <div><label>Phone</label><input id="c-phone" placeholder="08012345678"></div>
+      </div>
+      <div class="form-row cols-2">
+        <div>
+          <label>Class</label>
+          <input id="c-class" placeholder="e.g. JSS1, SS2">
+        </div>
+        <div>
+          <label>Role</label>
+          <select id="c-role">
+            <option value="student">Student</option>
+            <option value="parent">Parent</option>
+            <option value="staff">Staff</option>
+          </select>
+        </div>
+      </div>
+      <button class="btn btn-primary" onclick="addContact()">Add Contact</button>
+    </div>
+
+    <div class="card">
+      <h2>Import CSV</h2>
+      <p style="color:var(--text-muted);font-size:0.82rem;margin-bottom:0.75rem">
+        Columns: <strong>name, phone, class, role</strong> (header row required)
+      </p>
+      <div style="display:flex;gap:0.5rem;align-items:center;flex-wrap:wrap">
+        <input type="file" id="csv-file" accept=".csv" style="width:auto;flex:1">
+        <button class="btn btn-ghost" onclick="importCSV()">Import</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="toolbar">
+        <input id="contact-search" placeholder="Search name or phone…" oninput="loadContacts()">
+        <select id="contact-class-filter" onchange="loadContacts()">
+          <option value="">All classes</option>
+        </select>
+        <button class="btn btn-danger btn-sm" onclick="clearAllContacts()">Delete All</button>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Name</th><th>Phone</th><th>Class</th><th>Role</th><th></th></tr></thead>
+          <tbody id="contacts-tbody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── BROADCAST ── -->
+  <div id="tab-broadcast" class="tab-panel">
+    <div class="card">
+      <h2>Send Broadcast</h2>
+
+      <div class="form-row">
+        <label>Recipient Filter</label>
+        <select id="bc-mode" onchange="toggleBcMode()">
+          <option value="all">All contacts</option>
+          <option value="class">Filter by class</option>
+          <option value="select">Select individual contacts</option>
+        </select>
+      </div>
+
+      <div id="bc-class-row" class="form-row" style="display:none">
+        <label>Class</label>
+        <select id="bc-class"><option value="">Loading…</option></select>
+      </div>
+
+      <div id="bc-select-row" style="display:none;margin-bottom:0.75rem">
+        <label style="margin-bottom:0.4rem">Select Contacts</label>
+        <div class="contact-list" id="bc-contact-list"></div>
+      </div>
+
+      <div class="form-row">
+        <label>Message</label>
+        <textarea id="bc-message" placeholder="Type your broadcast message…"></textarea>
+      </div>
+
+      <div style="display:flex;align-items:center;gap:1rem;flex-wrap:wrap">
+        <button class="btn btn-primary" onclick="sendBroadcast()">Send Broadcast</button>
+        <span id="bc-status" style="color:var(--text-muted);font-size:0.88rem"></span>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── AUTO-REPLY ── -->
+  <div id="tab-autoreplies" class="tab-panel">
+    <div class="card">
+      <h2>Add Auto-Reply</h2>
+      <div class="form-row cols-2">
+        <div>
+          <label>Keyword (case-insensitive)</label>
+          <input id="ar-keyword" placeholder="e.g. result, fees, timetable">
+        </div>
+        <div>
+          <label>Response</label>
+          <input id="ar-response" placeholder="Message to send back">
+        </div>
+      </div>
+      <button class="btn btn-primary" onclick="addAutoreply()">Add Rule</button>
+    </div>
+
+    <div class="card">
+      <h2>Rules</h2>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Keyword</th><th>Response</th><th></th></tr></thead>
+          <tbody id="ar-tbody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── SCHEDULED ── -->
+  <div id="tab-scheduled" class="tab-panel">
+    <div class="card">
+      <h2>Schedule a Message</h2>
+
+      <div class="form-row cols-2">
+        <div>
+          <label>Send At</label>
+          <input type="datetime-local" id="sc-time">
+        </div>
+        <div>
+          <label>Recipient Filter</label>
+          <select id="sc-mode" onchange="toggleScMode()">
+            <option value="all">All contacts</option>
+            <option value="class">Filter by class</option>
+            <option value="select">Select individual contacts</option>
+          </select>
+        </div>
+      </div>
+
+      <div id="sc-class-row" class="form-row" style="display:none">
+        <label>Class</label>
+        <select id="sc-class"><option value="">Loading…</option></select>
+      </div>
+
+      <div id="sc-select-row" style="display:none;margin-bottom:0.75rem">
+        <label style="margin-bottom:0.4rem">Select Contacts</label>
+        <div class="contact-list" id="sc-contact-list"></div>
+      </div>
+
+      <div class="form-row">
+        <label>Message</label>
+        <textarea id="sc-message" placeholder="Type your scheduled message…"></textarea>
+      </div>
+
+      <button class="btn btn-primary" onclick="scheduleMessage()">Schedule</button>
+    </div>
+
+    <div class="card">
+      <h2>Pending Jobs</h2>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Send At</th><th>Message</th><th>Recipients</th><th>Status</th><th></th></tr></thead>
+          <tbody id="sc-tbody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── HISTORY ── -->
+  <div id="tab-history" class="tab-panel">
+    <div class="toolbar">
+      <select id="hist-type" onchange="loadHistory()">
+        <option value="">All types</option>
+        <option value="broadcast">Broadcast</option>
+        <option value="autoreply">Auto-reply</option>
+        <option value="scheduled">Scheduled</option>
+      </select>
+      <select id="hist-status" onchange="loadHistory()">
+        <option value="">All statuses</option>
+        <option value="sent">Sent</option>
+        <option value="failed">Failed</option>
+      </select>
+      <button class="btn btn-danger btn-sm" onclick="clearHistory()">Clear All</button>
+    </div>
+
+    <div class="card">
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Time</th><th>To</th><th>Name</th><th>Type</th><th>Status</th><th>Message</th></tr></thead>
+          <tbody id="hist-tbody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+</div><!-- /app -->
+
+<!-- Edit Contact Modal -->
+<div class="overlay" id="edit-overlay">
+  <div class="modal">
+    <h3>Edit Contact</h3>
+    <input type="hidden" id="edit-id">
+    <div class="form-row"><label>Name</label><input id="edit-name"></div>
+    <div class="form-row"><label>Phone</label><input id="edit-phone"></div>
+    <div class="form-row"><label>Class</label><input id="edit-class"></div>
+    <div class="form-row">
+      <label>Role</label>
+      <select id="edit-role">
+        <option value="student">Student</option>
+        <option value="parent">Parent</option>
+        <option value="staff">Staff</option>
+      </select>
+    </div>
+    <div class="modal-btns">
+      <button class="btn btn-ghost" onclick="closeModal('edit-overlay')">Cancel</button>
+      <button class="btn btn-primary" onclick="saveEdit()">Save</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+'use strict';
+
+// ── Auth ──────────────────────────────────────────
+async function checkAuth() {
+  const r = await fetch('/api/auth/status');
+  const d = await r.json();
+  if (d.authenticated) showApp();
+}
+
+async function login() {
+  const pw = document.getElementById('login-pw').value;
+  const r  = await fetch('/api/auth/login', {
+    method: 'POST', headers: {'Content-Type':'application/json'},
+    body: JSON.stringify({ password: pw })
+  });
+  const d = await r.json();
+  if (d.success) showApp();
+  else toast('Invalid password', 'err');
+}
+
+async function logout() {
+  await fetch('/api/auth/logout', { method: 'POST' });
+  location.reload();
+}
+
+function showApp() {
+  document.getElementById('login-screen').style.display = 'none';
+  document.getElementById('app').classList.add('active');
+  loadDashboard();
+  loadClasses();
+}
+
+// ── Tabs ──────────────────────────────────────────
+function switchTab(name) {
+  document.querySelectorAll('.tab-btn').forEach((b,i) => {
+    const tabs = ['dashboard','contacts','broadcast','autoreplies','scheduled','history'];
+    b.classList.toggle('active', tabs[i] === name);
+  });
+  document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+  document.getElementById('tab-' + name).classList.add('active');
+
+  if (name === 'contacts')    loadContacts();
+  if (name === 'broadcast')   loadBroadcastContacts();
+  if (name === 'autoreplies') loadAutoreplies();
+  if (name === 'scheduled')   { loadScheduled(); loadScheduledContacts(); }
+  if (name === 'history')     loadHistory();
+}
+
+// ── Dashboard ─────────────────────────────────────
+async function loadDashboard() {
+  const [contacts, history, autoreplies] = await Promise.all([
+    fetch('/api/contacts').then(r=>r.json()),
+    fetch('/api/history').then(r=>r.json()),
+    fetch('/api/autoreplies').then(r=>r.json()),
+  ]);
+  document.getElementById('stat-contacts').textContent   = contacts.length;
+  document.getElementById('stat-sent').textContent       = history.filter(h=>h.status==='sent').length;
+  document.getElementById('stat-failed').textContent     = history.filter(h=>h.status==='failed').length;
+  document.getElementById('stat-autoreplies').textContent = autoreplies.length;
+
+  const tbody = document.querySelector('#recent-table tbody');
+  const recent = history.slice(0, 20);
+  tbody.innerHTML = recent.length ? recent.map(h => `
+    <tr>
+      <td>${fmtDate(h.created_at)}</td>
+      <td>${esc(h.to)}</td>
+      <td>${esc(h.name)}</td>
+      <td><span class="badge badge-blue">${esc(h.type)}</span></td>
+      <td><span class="badge ${h.status==='sent'?'badge-green':'badge-red'}">${esc(h.status)}</span></td>
+    </tr>`).join('') : '<tr><td colspan="5" style="color:var(--text-muted);text-align:center">No activity yet</td></tr>';
+
+  // populate quick broadcast class filter
+  const sel = document.getElementById('qb-class');
+  const classes = [...new Set(contacts.map(c=>c.class).filter(Boolean))].sort();
+  sel.innerHTML = '<option value="">All contacts</option>' +
+    classes.map(c=>`<option value="${esc(c)}">${esc(c)}</option>`).join('');
+}
+
+async function quickBroadcast() {
+  const message = document.getElementById('qb-message').value.trim();
+  const cls     = document.getElementById('qb-class').value;
+  if (!message) return toast('Enter a message', 'err');
+  const body = { message };
+  if (cls) body.class = cls;
+  const r = await fetch('/api/broadcast', {
+    method: 'POST', headers: {'Content-Type':'application/json'},
+    body: JSON.stringify(body)
+  });
+  const d = await r.json();
+  if (d.started) {
+    toast(`Sending to ${d.total} contact(s)…`);
+    document.getElementById('qb-message').value = '';
+    setTimeout(loadDashboard, 4000);
+  } else toast(d.error, 'err');
+}
+
+// ── Classes ───────────────────────────────────────
+async function loadClasses() {
+  const classes = await fetch('/api/contacts/classes').then(r=>r.json());
+  ['contact-class-filter','bc-class','sc-class'].forEach(id => {
+    const sel = document.getElementById(id);
+    if (!sel) return;
+    const firstOpt = id === 'contact-class-filter' ? '<option value="">All classes</option>'
+                                                    : '<option value="">Select class</option>';
+    sel.innerHTML = firstOpt + classes.map(c=>`<option value="${esc(c)}">${esc(c)}</option>`).join('');
+  });
+}
+
+// ── Contacts ──────────────────────────────────────
+async function loadContacts() {
+  const search = document.getElementById('contact-search').value;
+  const cls    = document.getElementById('contact-class-filter').value;
+  const params = new URLSearchParams();
+  if (search) params.set('search', search);
+  if (cls)    params.set('class', cls);
+  const contacts = await fetch('/api/contacts?' + params).then(r=>r.json());
+
+  document.getElementById('contacts-tbody').innerHTML = contacts.length
+    ? contacts.map(c => `
+      <tr>
+        <td>${esc(c.name)}</td>
+        <td>${esc(c.phone)}</td>
+        <td>${esc(c.class||'—')}</td>
+        <td>${esc(c.role||'—')}</td>
+        <td style="display:flex;gap:0.4rem">
+          <button class="btn btn-ghost btn-sm" onclick="openEdit(${c.id},'${esc(c.name)}','${esc(c.phone)}','${esc(c.class||'')}','${esc(c.role||'')}')">Edit</button>
+          <button class="btn btn-danger btn-sm" onclick="deleteContact(${c.id})">Del</button>
+        </td>
+      </tr>`).join('')
+    : '<tr><td colspan="5" style="color:var(--text-muted);text-align:center">No contacts found</td></tr>';
+}
+
+async function addContact() {
+  const name  = document.getElementById('c-name').value.trim();
+  const phone = document.getElementById('c-phone').value.trim();
+  const cls   = document.getElementById('c-class').value.trim();
+  const role  = document.getElementById('c-role').value;
+  if (!name || !phone) return toast('Name and phone required', 'err');
+  const r = await fetch('/api/contacts', {
+    method: 'POST', headers: {'Content-Type':'application/json'},
+    body: JSON.stringify({ name, phone, class: cls, role })
+  });
+  const d = await r.json();
+  if (d.id) {
+    toast('Contact added');
+    ['c-name','c-phone','c-class'].forEach(id => document.getElementById(id).value = '');
+    loadContacts(); loadClasses();
+  } else toast(d.error, 'err');
+}
+
+async function deleteContact(id) {
+  if (!confirm('Delete this contact?')) return;
+  await fetch('/api/contacts/' + id, { method: 'DELETE' });
+  toast('Deleted'); loadContacts(); loadClasses();
+}
+
+async function clearAllContacts() {
+  if (!confirm('Delete ALL contacts? This cannot be undone.')) return;
+  const contacts = await fetch('/api/contacts').then(r=>r.json());
+  for (const c of contacts) await fetch('/api/contacts/' + c.id, { method: 'DELETE' });
+  toast('All contacts deleted'); loadContacts(); loadClasses();
+}
+
+async function importCSV() {
+  const file = document.getElementById('csv-file').files[0];
+  if (!file) return toast('Select a CSV file first', 'err');
+  const fd = new FormData();
+  fd.append('file', file);
+  const r = await fetch('/api/contacts/import', { method: 'POST', body: fd });
+  const d = await r.json();
+  if (d.added !== undefined) {
+    toast(`Imported ${d.added}, skipped ${d.skipped}`);
+    document.getElementById('csv-file').value = '';
+    loadContacts(); loadClasses();
+  } else toast(d.error, 'err');
+}
+
+// Edit modal
+function openEdit(id, name, phone, cls, role) {
+  document.getElementById('edit-id').value    = id;
+  document.getElementById('edit-name').value  = name;
+  document.getElementById('edit-phone').value = phone;
+  document.getElementById('edit-class').value = cls;
+  document.getElementById('edit-role').value  = role || 'student';
+  document.getElementById('edit-overlay').classList.add('open');
+}
+
+async function saveEdit() {
+  const id    = document.getElementById('edit-id').value;
+  const name  = document.getElementById('edit-name').value.trim();
+  const phone = document.getElementById('edit-phone').value.trim();
+  const cls   = document.getElementById('edit-class').value.trim();
+  const role  = document.getElementById('edit-role').value;
+  const r = await fetch('/api/contacts/' + id, {
+    method: 'PUT', headers: {'Content-Type':'application/json'},
+    body: JSON.stringify({ name, phone, class: cls, role })
+  });
+  const d = await r.json();
+  if (d.id) { toast('Saved'); closeModal('edit-overlay'); loadContacts(); }
+  else toast(d.error, 'err');
+}
+
+// ── Broadcast ─────────────────────────────────────
+async function loadBroadcastContacts() {
+  const contacts = await fetch('/api/contacts').then(r=>r.json());
+  document.getElementById('bc-contact-list').innerHTML = contacts.map(c => `
+    <label>
+      <input type="checkbox" value="${c.id}">
+      ${esc(c.name)} (${esc(c.phone)}) ${c.class ? '· '+esc(c.class) : ''}
+    </label>`).join('');
+  loadClasses();
+}
+
+function toggleBcMode() {
+  const mode = document.getElementById('bc-mode').value;
+  document.getElementById('bc-class-row').style.display  = mode === 'class'  ? '' : 'none';
+  document.getElementById('bc-select-row').style.display = mode === 'select' ? '' : 'none';
+}
+
+async function sendBroadcast() {
+  const message = document.getElementById('bc-message').value.trim();
+  const mode    = document.getElementById('bc-mode').value;
+  if (!message) return toast('Enter a message', 'err');
+
+  const body = { message };
+  if (mode === 'class') {
+    const cls = document.getElementById('bc-class').value;
+    if (!cls) return toast('Select a class', 'err');
+    body.class = cls;
+  } else if (mode === 'select') {
+    const checked = [...document.querySelectorAll('#bc-contact-list input:checked')].map(i=>Number(i.value));
+    if (!checked.length) return toast('Select at least one contact', 'err');
+    body.contact_ids = checked;
+  }
+
+  const stat = document.getElementById('bc-status');
+  stat.textContent = 'Sending…';
+  const r = await fetch('/api/broadcast', {
+    method: 'POST', headers: {'Content-Type':'application/json'},
+    body: JSON.stringify(body)
+  });
+  const d = await r.json();
+  if (d.started) {
+    stat.textContent = `Queued for ${d.total} contact(s)`;
+    toast(`Sending to ${d.total} contact(s)…`);
+    document.getElementById('bc-message').value = '';
+  } else { stat.textContent = ''; toast(d.error, 'err'); }
+}
+
+// ── Auto-Reply ────────────────────────────────────
+async function loadAutoreplies() {
+  const rules = await fetch('/api/autoreplies').then(r=>r.json());
+  document.getElementById('ar-tbody').innerHTML = rules.length
+    ? rules.map(a => `
+      <tr>
+        <td><strong>${esc(a.keyword)}</strong></td>
+        <td>${esc(a.response)}</td>
+        <td><button class="btn btn-danger btn-sm" onclick="deleteAutoreply(${a.id})">Delete</button></td>
+      </tr>`).join('')
+    : '<tr><td colspan="3" style="color:var(--text-muted);text-align:center">No rules yet</td></tr>';
+}
+
+async function addAutoreply() {
+  const keyword  = document.getElementById('ar-keyword').value.trim();
+  const response = document.getElementById('ar-response').value.trim();
+  if (!keyword || !response) return toast('Keyword and response required', 'err');
+  const r = await fetch('/api/autoreplies', {
+    method: 'POST', headers: {'Content-Type':'application/json'},
+    body: JSON.stringify({ keyword, response })
+  });
+  const d = await r.json();
+  if (d.id) {
+    toast('Rule added');
+    document.getElementById('ar-keyword').value = '';
+    document.getElementById('ar-response').value = '';
+    loadAutoreplies();
+  } else toast(d.error, 'err');
+}
+
+async function deleteAutoreply(id) {
+  if (!confirm('Delete this rule?')) return;
+  await fetch('/api/autoreplies/' + id, { method: 'DELETE' });
+  toast('Deleted'); loadAutoreplies();
+}
+
+// ── Scheduled ─────────────────────────────────────
+async function loadScheduled() {
+  const jobs = await fetch('/api/scheduled').then(r=>r.json());
+  document.getElementById('sc-tbody').innerHTML = jobs.length
+    ? jobs.map(j => `
+      <tr>
+        <td>${fmtDate(j.send_at)}</td>
+        <td>${esc(j.message.slice(0,50))}${j.message.length>50?'…':''}</td>
+        <td>${j.contact_ids.length}</td>
+        <td><span class="badge ${j.status==='pending'?'badge-yellow':j.status==='sent'?'badge-green':'badge-red'}">${esc(j.status)}</span></td>
+        <td>${j.status==='pending'?`<button class="btn btn-danger btn-sm" onclick="deleteJob(${j.id})">Cancel</button>`:'—'}</td>
+      </tr>`).join('')
+    : '<tr><td colspan="5" style="color:var(--text-muted);text-align:center">No jobs scheduled</td></tr>';
+}
+
+async function loadScheduledContacts() {
+  const contacts = await fetch('/api/contacts').then(r=>r.json());
+  document.getElementById('sc-contact-list').innerHTML = contacts.map(c => `
+    <label>
+      <input type="checkbox" value="${c.id}">
+      ${esc(c.name)} (${esc(c.phone)}) ${c.class ? '· '+esc(c.class) : ''}
+    </label>`).join('');
+  loadClasses();
+}
+
+function toggleScMode() {
+  const mode = document.getElementById('sc-mode').value;
+  document.getElementById('sc-class-row').style.display  = mode === 'class'  ? '' : 'none';
+  document.getElementById('sc-select-row').style.display = mode === 'select' ? '' : 'none';
+}
+
+async function scheduleMessage() {
+  const message = document.getElementById('sc-message').value.trim();
+  const send_at = document.getElementById('sc-time').value;
+  const mode    = document.getElementById('sc-mode').value;
+  if (!message || !send_at) return toast('Message and time required', 'err');
+
+  const body = { message, send_at };
+  if (mode === 'class') {
+    const cls = document.getElementById('sc-class').value;
+    if (!cls) return toast('Select a class', 'err');
+    body.class = cls;
+  } else if (mode === 'select') {
+    const checked = [...document.querySelectorAll('#sc-contact-list input:checked')].map(i=>Number(i.value));
+    if (!checked.length) return toast('Select at least one contact', 'err');
+    body.contact_ids = checked;
+  }
+
+  const r = await fetch('/api/scheduled', {
+    method: 'POST', headers: {'Content-Type':'application/json'},
+    body: JSON.stringify(body)
+  });
+  const d = await r.json();
+  if (d.id) {
+    toast('Message scheduled');
+    document.getElementById('sc-message').value = '';
+    document.getElementById('sc-time').value = '';
+    loadScheduled();
+  } else toast(d.error, 'err');
+}
+
+async function deleteJob(id) {
+  if (!confirm('Cancel this scheduled message?')) return;
+  await fetch('/api/scheduled/' + id, { method: 'DELETE' });
+  toast('Cancelled'); loadScheduled();
+}
+
+// ── History ───────────────────────────────────────
+async function loadHistory() {
+  const type   = document.getElementById('hist-type').value;
+  const status = document.getElementById('hist-status').value;
+  const params = new URLSearchParams({ limit: 200 });
+  if (type)   params.set('type', type);
+  if (status) params.set('status', status);
+  const history = await fetch('/api/history?' + params).then(r=>r.json());
+
+  document.getElementById('hist-tbody').innerHTML = history.length
+    ? history.map(h => `
+      <tr>
+        <td>${fmtDate(h.created_at)}</td>
+        <td>${esc(h.to)}</td>
+        <td>${esc(h.name)}</td>
+        <td><span class="badge badge-blue">${esc(h.type)}</span></td>
+        <td><span class="badge ${h.status==='sent'?'badge-green':'badge-red'}">${esc(h.status)}</span></td>
+        <td style="max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(h.message)}</td>
+      </tr>`).join('')
+    : '<tr><td colspan="6" style="color:var(--text-muted);text-align:center">No history</td></tr>';
+}
+
+async function clearHistory() {
+  if (!confirm('Clear all history?')) return;
+  await fetch('/api/history/clear', { method: 'DELETE' });
+  toast('History cleared'); loadHistory(); loadDashboard();
+}
+
+// ── Helpers ───────────────────────────────────────
+function esc(s) {
+  return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+function fmtDate(str) {
+  if (!str) return '—';
+  const d = new Date(str);
+  return d.toLocaleDateString('en-NG',{day:'2-digit',month:'short'}) + ' ' +
+         d.toLocaleTimeString('en-NG',{hour:'2-digit',minute:'2-digit',hour12:true});
+}
+
+let toastTimer;
+function toast(msg, type='ok') {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.className   = 'show ' + type;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { el.className = ''; }, 3500);
+}
+
+function closeModal(id) {
+  document.getElementById(id).classList.remove('open');
+}
+
+// Keyboard: Enter to login
+document.getElementById('login-pw').addEventListener('keydown', e => {
+  if (e.key === 'Enter') login();
+});
+
+// Boot
+checkAuth();
+</script>
+</body>
+</html>
